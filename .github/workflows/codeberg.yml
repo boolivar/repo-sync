@@ -1,0 +1,31 @@
+name: Sync to Codeberg
+
+on:
+  workflow_call:
+    inputs:
+      repository:
+        description: Codeberg destination as owner/repository, without .git
+        type: string
+        default: ${{ github.repository }}
+      username:
+        description: Codeberg username of the token owner
+        type: string
+        default: ${{ github.repository_owner }}
+      mirror:
+        description: Mirror all local refs, including remote-tracking refs, and delete destination-only refs
+        type: boolean
+        default: false
+    secrets:
+      token:
+        description: Codeberg personal access token with push access
+        required: true
+
+jobs:
+  sync:
+    uses: ./.github/workflows/sync.yml
+    with:
+      destination-url: https://codeberg.org/${{ inputs.repository }}.git
+      username: ${{ inputs.username }}
+      mirror: ${{ inputs.mirror }}
+    secrets:
+      token: ${{ secrets.token }}

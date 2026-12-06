@@ -1,0 +1,31 @@
+name: Sync to GitLab.com
+
+on:
+  workflow_call:
+    inputs:
+      repository:
+        description: GitLab destination as namespace/project, without .git
+        type: string
+        default: ${{ github.repository }}
+      username:
+        description: GitLab username for HTTPS authentication
+        type: string
+        default: ${{ github.repository_owner }}
+      mirror:
+        description: Mirror all local refs, including remote-tracking refs, and delete destination-only refs
+        type: boolean
+        default: false
+    secrets:
+      token:
+        description: GitLab access token with the write_repository scope and push access
+        required: true
+
+jobs:
+  sync:
+    uses: ./.github/workflows/sync.yml
+    with:
+      destination-url: https://gitlab.com/${{ inputs.repository }}.git
+      username: ${{ inputs.username }}
+      mirror: ${{ inputs.mirror }}
+    secrets:
+      token: ${{ secrets.token }}
