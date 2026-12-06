@@ -27,6 +27,7 @@ jobs:
     uses: boolivar/repo-sync/.github/workflows/codeberg.yml@v1
     with:
       repository: your-codeberg-owner/your-repo
+      username: your-codeberg-username
       mirror: false
     secrets:
       token: ${{ secrets.CODEBERG_TOKEN }}
@@ -36,6 +37,7 @@ jobs:
     uses: boolivar/repo-sync/.github/workflows/gitlab.yml@v1
     with:
       repository: your-gitlab-group/your-project
+      username: your-gitlab-username
       mirror: false
     secrets:
       token: ${{ secrets.GITLAB_TOKEN }}
