@@ -1,0 +1,61 @@
+name: Sync to an HTTPS Git repository
+
+on:
+  workflow_call:
+    inputs:
+      destination-url:
+        description: HTTPS clone URL of the destination repository
+        required: true
+        type: string
+      username:
+        description: Username for HTTPS authentication at the destination
+        required: true
+        type: string
+      mirror:
+        description: Mirror all local refs, including remote-tracking refs, and delete destination-only refs
+        type: boolean
+        default: false
+    secrets:
+      token:
+        description: HTTPS access token with push access to the destination
+        required: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: repo-sync-${{ inputs.destination-url }}
+    env:
+      DEFAULT_BRANCH_REF: refs/heads/${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.DEFAULT_BRANCH_REF }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push repository refs
+        shell: bash
+        env:
+          DESTINATION_URL: ${{ inputs.destination-url }}
+          DESTINATION_USERNAME: ${{ inputs.username }}
+          DESTINATION_TOKEN: ${{ secrets.token }}
+          MIRROR: ${{ inputs.mirror }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          if [[ "$MIRROR" == true ]]; then
+            push_args=(--mirror -- "$DESTINATION_URL")
+          else
+            push_args=(--force -- "$DESTINATION_URL"
+              "$DEFAULT_BRANCH_REF:$DEFAULT_BRANCH_REF" 'refs/tags/*:refs/tags/*')
+          fi
+
+          git -c http.followRedirects=false -c credential.helper= \
+            -c 'credential.helper=!credentials() {
+              if [ "$1" = get ]; then
+                printf "username=%s\npassword=%s\n" "$DESTINATION_USERNAME" "$DESTINATION_TOKEN"
+              fi
+            }; credentials' \
+            push --atomic "${push_args[@]}"
